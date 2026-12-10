@@ -26,6 +26,7 @@ builder.Services.AddGrpc(options =>
 builder.Services.AddSingleton(new BridgeSessionRegistry());
 builder.Services.AddSingleton(new SessionAuthenticator(sessionToken));
 builder.Services.AddSingleton<BridgeControlService>();
+builder.Services.AddHostedService<BridgeSessionReaper>();
 
 var app = builder.Build();
 app.MapGrpcService<BridgeControlService>();
