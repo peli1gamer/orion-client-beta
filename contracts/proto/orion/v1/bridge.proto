@@ -13,7 +13,8 @@ service BridgeControl {
 
 message HandshakeRequest {
   string protocol_version = 1;
-  string session_token = 2;
+  reserved 2;
+  reserved "session_token";
   string client_instance_id = 3;
   string minecraft_version = 4;
   string loader_id = 5;
