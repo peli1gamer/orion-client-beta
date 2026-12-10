@@ -25,6 +25,7 @@ dependencies {
 
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 sourceSets {
@@ -55,4 +56,11 @@ protobuf {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    systemProperty 'orion.integration', System.getProperty('orion.integration', 'false')
+    if (System.getProperty('orion.token') != null) {
+        systemProperty 'orion.token', System.getProperty('orion.token')
+    }
+    if (System.getProperty('orion.port') != null) {
+        systemProperty 'orion.port', System.getProperty('orion.port')
+    }
 }
