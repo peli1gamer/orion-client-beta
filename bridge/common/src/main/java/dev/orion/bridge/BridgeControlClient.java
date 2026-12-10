@@ -7,7 +7,9 @@ import dev.orion.contracts.v1.HealthRequest;
 import dev.orion.contracts.v1.HealthResponse;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import io.grpc.Metadata;
 import io.grpc.StatusRuntimeException;
+import io.grpc.stub.MetadataUtils;
 
 import java.time.Duration;
 import java.util.Objects;
@@ -16,41 +18,43 @@ import java.util.concurrent.TimeUnit;
 /**
  * Loopback-only gRPC client used by a user-installed Minecraft mod.
  *
- * The session token is supplied by the local launcher/configuration layer;
- * this class never reads or writes credentials itself.
+ * The session token is attached as per-call metadata and is never placed in
+ * protobuf messages. The caller remains responsible for credential storage.
  */
 public final class BridgeControlClient implements AutoCloseable {
     private static final String PROTOCOL_VERSION = "1";
+    private static final String TOKEN_HEADER = "x-orion-session-token";
     private static final Duration RPC_TIMEOUT = Duration.ofSeconds(3);
 
     private final ManagedChannel channel;
     private final BridgeControlGrpc.BridgeControlBlockingStub stub;
-    private final String sessionToken;
 
     public BridgeControlClient(int port, String sessionToken) {
         if (port < 1 || port > 65535) {
             throw new IllegalArgumentException("port must be between 1 and 65535");
         }
-        this.sessionToken = Objects.requireNonNull(sessionToken, "sessionToken");
+        Objects.requireNonNull(sessionToken, "sessionToken");
         if (sessionToken.length() < 32) {
             throw new IllegalArgumentException("session token must contain at least 32 characters");
         }
+
+        Metadata headers = new Metadata();
+        Metadata.Key<String> tokenKey = Metadata.Key.of(
+                TOKEN_HEADER, Metadata.ASCII_STRING_MARSHALLER);
+        headers.put(tokenKey, sessionToken);
 
         this.channel = ManagedChannelBuilder
                 .forAddress("127.0.0.1", port)
                 .usePlaintext()
                 .build();
-        this.stub = BridgeControlGrpc.newBlockingStub(channel);
+        this.stub = BridgeControlGrpc.newBlockingStub(channel)
+                .withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers));
     }
 
-    public HandshakeResponse handshake(
-            String instanceId,
-            BridgeMetadata metadata
-    ) {
+    public HandshakeResponse handshake(String instanceId, BridgeMetadata metadata) {
         Objects.requireNonNull(metadata, "metadata");
         HandshakeRequest request = HandshakeRequest.newBuilder()
                 .setProtocolVersion(PROTOCOL_VERSION)
-                .setSessionToken(sessionToken)
                 .setClientInstanceId(requireText(instanceId, "instanceId"))
                 .setMinecraftVersion(metadata.minecraftVersion())
                 .setLoaderId(metadata.loaderId())
