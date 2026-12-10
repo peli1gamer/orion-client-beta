@@ -1,8 +1,11 @@
 package dev.orion.bridge;
 
 import dev.orion.contracts.v1.BridgeControlGrpc;
+import dev.orion.contracts.v1.DisconnectRequest;
 import dev.orion.contracts.v1.HandshakeRequest;
 import dev.orion.contracts.v1.HandshakeResponse;
+import dev.orion.contracts.v1.HeartbeatRequest;
+import dev.orion.contracts.v1.HeartbeatResponse;
 import dev.orion.contracts.v1.HealthRequest;
 import dev.orion.contracts.v1.HealthResponse;
 import io.grpc.ManagedChannel;
@@ -17,9 +20,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Loopback-only gRPC client used by a user-installed Minecraft mod.
- *
- * The session token is attached as per-call metadata and is never placed in
- * protobuf messages. The caller remains responsible for credential storage.
+ * Session credentials are attached as gRPC metadata, not protobuf fields.
  */
 public final class BridgeControlClient implements AutoCloseable {
     private static final String PROTOCOL_VERSION = "1";
@@ -28,6 +29,7 @@ public final class BridgeControlClient implements AutoCloseable {
 
     private final ManagedChannel channel;
     private final BridgeControlGrpc.BridgeControlBlockingStub stub;
+    private String registeredInstanceId;
 
     public BridgeControlClient(int port, String sessionToken) {
         if (port < 1 || port > 65535) {
@@ -51,8 +53,12 @@ public final class BridgeControlClient implements AutoCloseable {
                 .withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers));
     }
 
-    public HandshakeResponse handshake(String instanceId, BridgeMetadata metadata) {
+    public synchronized HandshakeResponse handshake(String instanceId, BridgeMetadata metadata) {
         Objects.requireNonNull(metadata, "metadata");
+        if (registeredInstanceId != null) {
+            throw new IllegalStateException("This client already completed a handshake.");
+        }
+
         HandshakeRequest request = HandshakeRequest.newBuilder()
                 .setProtocolVersion(PROTOCOL_VERSION)
                 .setClientInstanceId(requireText(instanceId, "instanceId"))
@@ -70,9 +76,31 @@ public final class BridgeControlClient implements AutoCloseable {
                         "ORION core rejected bridge handshake: " + response.getRejectionReason()
                 );
             }
+            registeredInstanceId = instanceId;
             return response;
         } catch (StatusRuntimeException exception) {
             throw new IllegalStateException("Could not reach the local ORION core", exception);
+        }
+    }
+
+    public synchronized HeartbeatResponse heartbeat() {
+        if (registeredInstanceId == null) {
+            throw new IllegalStateException("Handshake must succeed before sending heartbeats.");
+        }
+
+        try {
+            HeartbeatResponse response = stub
+                    .withDeadlineAfter(RPC_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)
+                    .heartbeat(HeartbeatRequest.newBuilder()
+                            .setClientInstanceId(registeredInstanceId)
+                            .build());
+            if (!response.getAccepted()) {
+                registeredInstanceId = null;
+                throw new IllegalStateException("ORION core rejected heartbeat: " + response.getRejectionReason());
+            }
+            return response;
+        } catch (StatusRuntimeException exception) {
+            throw new IllegalStateException("ORION heartbeat failed", exception);
         }
     }
 
@@ -94,7 +122,20 @@ public final class BridgeControlClient implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        if (registeredInstanceId != null && !channel.isShutdown()) {
+            try {
+                stub.withDeadlineAfter(RPC_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)
+                        .disconnect(DisconnectRequest.newBuilder()
+                                .setClientInstanceId(registeredInstanceId)
+                                .build());
+            } catch (StatusRuntimeException ignored) {
+                // The server may already be stopped; stale-session cleanup is the fallback.
+            } finally {
+                registeredInstanceId = null;
+            }
+        }
+
         channel.shutdown();
         try {
             if (!channel.awaitTermination(2, TimeUnit.SECONDS)) {
