@@ -1,0 +1,26 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Java / Gradle
+.gradle/
+build/
+out/
+*.class
+
+# IDEs
+.idea/
+.vscode/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.local.json
+
+# OS
+.DS_Store
+Thumbs.db
