@@ -1,34 +1,38 @@
-namespace Orion.Core;
+using Orion.Core.Services;
 
-internal static class Program
+var builder = WebApplication.CreateBuilder(args);
+
+var sessionToken = Environment.GetEnvironmentVariable("ORION_SESSION_TOKEN");
+if (string.IsNullOrWhiteSpace(sessionToken) || sessionToken.Length < 32)
 {
-    private static async Task<int> Main(string[] args)
-    {
-        Console.WriteLine("ORION control core — foundation build");
-        Console.WriteLine("Bridge transport is not wired up yet.");
-
-        using var shutdown = new CancellationTokenSource();
-        Console.CancelKeyPress += (_, eventArgs) =>
-        {
-            eventArgs.Cancel = true;
-            shutdown.Cancel();
-        };
-
-        try
-        {
-            await RunAsync(shutdown.Token);
-            return 0;
-        }
-        catch (OperationCanceledException)
-        {
-            Console.WriteLine("Shutdown requested.");
-            return 0;
-        }
-    }
-
-    private static async Task RunAsync(CancellationToken cancellationToken)
-    {
-        Console.WriteLine("Core initialized. Press Ctrl+C to exit.");
-        await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-    }
+    throw new InvalidOperationException(
+        "Set ORION_SESSION_TOKEN to a random secret of at least 32 characters before starting ORION.");
 }
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.ListenLocalhost(50051, listen =>
+    {
+        listen.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http2;
+    });
+});
+
+builder.Services.AddGrpc(options =>
+{
+    options.MaxReceiveMessageSize = 1024 * 1024;
+    options.MaxSendMessageSize = 1024 * 1024;
+});
+
+builder.Services.AddSingleton(new BridgeSessionRegistry());
+builder.Services.AddSingleton(new SessionAuthenticator(sessionToken));
+builder.Services.AddSingleton<BridgeControlService>();
+builder.Services.AddSingleton(sp => sp.GetRequiredService<BridgeControlService>());
+
+var app = builder.Build();
+app.MapGrpcService<BridgeControlService>();
+app.MapGet("/", () => Results.Text("ORION Core is running. gRPC endpoint: localhost:50051"));
+
+app.Lifetime.ApplicationStarted.Register(() =>
+    app.Logger.LogInformation("ORION Core listening on 127.0.0.1:50051"));
+
+await app.RunAsync();
