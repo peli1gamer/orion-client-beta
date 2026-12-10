@@ -12,6 +12,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="../../contracts/proto/orion/v1/bridge.proto" GrpcServices="Server" />
+    <Protobuf Include="../../contracts/proto/orion/v1/bridge.proto" GrpcServices="Both" />
   </ItemGroup>
 </Project>
