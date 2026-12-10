@@ -15,6 +15,9 @@ message HandshakeRequest {
   string protocol_version = 1;
   string session_token = 2;
   string client_instance_id = 3;
+  string minecraft_version = 4;
+  string loader_id = 5;
+  string loader_version = 6;
 }
 
 message HandshakeResponse {
