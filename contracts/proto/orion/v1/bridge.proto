@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package orion.v1;
+
+option csharp_namespace = "Orion.Contracts.V1";
+option java_package = "dev.orion.contracts.v1";
+option java_multiple_files = true;
+
+service BridgeControl {
+  rpc Handshake(HandshakeRequest) returns (HandshakeResponse);
+  rpc GetHealth(HealthRequest) returns (HealthResponse);
+}
+
+message HandshakeRequest {
+  string protocol_version = 1;
+  string session_token = 2;
+  string client_instance_id = 3;
+}
+
+message HandshakeResponse {
+  bool accepted = 1;
+  string rejection_reason = 2;
+  string bridge_version = 3;
+  string minecraft_version = 4;
+  string loader_id = 5;
+  string loader_version = 6;
+  repeated string capabilities = 7;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STARTING = 1;
+    READY = 2;
+    DEGRADED = 3;
+    STOPPING = 4;
+  }
+
+  State state = 1;
+  string diagnostic_message = 2;
+}
