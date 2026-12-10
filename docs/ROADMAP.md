@@ -14,6 +14,8 @@
 ## Phase 2 — Java bridge and protocol
 - [x] Add Gradle module configuration for shared protocol generation
 - [x] Add Java loopback gRPC client source
+- [x] Add unit tests for metadata immutability and client argument validation
+- [x] Pin Gradle 8.10.2 in Java CI for reproducible tool setup
 - [ ] Verify Java bridge compilation and tests in CI
 - [ ] Implement bridge identity and health reporting in a loader lifecycle
 - [ ] Add graceful connection lifecycle and reconnect
