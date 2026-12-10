@@ -6,6 +6,7 @@ namespace Orion.Core.Services;
 public sealed class BridgeControlService : BridgeControl.BridgeControlBase
 {
     private const string SupportedProtocolVersion = "1";
+    private const string TokenHeader = "x-orion-session-token";
     private readonly SessionAuthenticator _authenticator;
     private readonly BridgeSessionRegistry _registry;
     private readonly ILogger<BridgeControlService> _logger;
@@ -24,8 +25,7 @@ public sealed class BridgeControlService : BridgeControl.BridgeControlBase
         HandshakeRequest request,
         ServerCallContext context)
     {
-        if (!_authenticator.IsValid(request.SessionToken))
-            throw new RpcException(new Status(StatusCode.Unauthenticated, "Invalid local session credential."));
+        EnsureAuthenticated(context);
 
         if (request.ProtocolVersion != SupportedProtocolVersion)
         {
@@ -83,10 +83,20 @@ public sealed class BridgeControlService : BridgeControl.BridgeControlBase
 
     public override Task<HealthResponse> GetHealth(
         HealthRequest request,
-        ServerCallContext context) =>
-        Task.FromResult(new HealthResponse
+        ServerCallContext context)
+    {
+        EnsureAuthenticated(context);
+        return Task.FromResult(new HealthResponse
         {
             State = HealthResponse.Types.State.Ready,
-            DiagnosticMessage = "ORION Core is accepting local bridge requests."
+            DiagnosticMessage = "ORION Core is accepting authenticated local bridge requests."
         });
+    }
+
+    private void EnsureAuthenticated(ServerCallContext context)
+    {
+        var token = context.RequestHeaders.GetValue(TokenHeader);
+        if (!_authenticator.IsValid(token ?? string.Empty))
+            throw new RpcException(new Status(StatusCode.Unauthenticated, "Invalid local session credential."));
+    }
 }
