@@ -8,6 +8,8 @@ option java_multiple_files = true;
 
 service BridgeControl {
   rpc Handshake(HandshakeRequest) returns (HandshakeResponse);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  rpc Disconnect(DisconnectRequest) returns (DisconnectResponse);
   rpc GetHealth(HealthRequest) returns (HealthResponse);
 }
 
@@ -29,6 +31,24 @@ message HandshakeResponse {
   string loader_id = 5;
   string loader_version = 6;
   repeated string capabilities = 7;
+}
+
+message HeartbeatRequest {
+  string client_instance_id = 1;
+}
+
+message HeartbeatResponse {
+  bool accepted = 1;
+  string rejection_reason = 2;
+  int64 server_time_unix_ms = 3;
+}
+
+message DisconnectRequest {
+  string client_instance_id = 1;
+}
+
+message DisconnectResponse {
+  bool removed = 1;
 }
 
 message HealthRequest {}
