@@ -48,12 +48,14 @@ public sealed class BridgeControlService : BridgeControl.BridgeControlBase
             });
         }
 
+        var now = DateTimeOffset.UtcNow;
         var instance = new BridgeInstance(
             request.ClientInstanceId,
             request.MinecraftVersion,
             request.LoaderId,
             request.LoaderVersion,
-            DateTimeOffset.UtcNow);
+            now,
+            now);
 
         if (!_registry.TryRegister(instance))
         {
@@ -78,7 +80,53 @@ public sealed class BridgeControlService : BridgeControl.BridgeControlBase
         };
         response.Capabilities.Add("health.v1");
         response.Capabilities.Add("instance-metadata.v1");
+        response.Capabilities.Add("heartbeat.v1");
+        response.Capabilities.Add("disconnect.v1");
         return Task.FromResult(response);
+    }
+
+    public override Task<HeartbeatResponse> Heartbeat(
+        HeartbeatRequest request,
+        ServerCallContext context)
+    {
+        EnsureAuthenticated(context);
+
+        if (string.IsNullOrWhiteSpace(request.ClientInstanceId))
+            return Task.FromResult(new HeartbeatResponse
+            {
+                Accepted = false,
+                RejectionReason = "Instance ID is required."
+            });
+
+        var now = DateTimeOffset.UtcNow;
+        if (!_registry.TryHeartbeat(request.ClientInstanceId, now, out _))
+            return Task.FromResult(new HeartbeatResponse
+            {
+                Accepted = false,
+                RejectionReason = "Instance is not registered. Perform a handshake first."
+            });
+
+        return Task.FromResult(new HeartbeatResponse
+        {
+            Accepted = true,
+            ServerTimeUnixMs = now.ToUnixTimeMilliseconds()
+        });
+    }
+
+    public override Task<DisconnectResponse> Disconnect(
+        DisconnectRequest request,
+        ServerCallContext context)
+    {
+        EnsureAuthenticated(context);
+
+        if (string.IsNullOrWhiteSpace(request.ClientInstanceId))
+            return Task.FromResult(new DisconnectResponse { Removed = false });
+
+        var removed = _registry.Remove(request.ClientInstanceId);
+        if (removed)
+            _logger.LogInformation("Bridge disconnected: instance {InstanceId}", request.ClientInstanceId);
+
+        return Task.FromResult(new DisconnectResponse { Removed = removed });
     }
 
     public override Task<HealthResponse> GetHealth(
