@@ -8,13 +8,14 @@
 - [x] Add .NET gRPC server scaffolding and generated C# contract integration
 - [x] Add loopback-only listener and session-token validation
 - [x] Add initial multi-instance registry
-- [ ] Run dotnet restore/build and resolve any compile issues
+- [x] Verify .NET restore and build in GitHub Actions
 - [ ] Add automated tests for handshake and health RPC
 
 ## Phase 2 — Java bridge and protocol
-- [ ] Generate Java types from the shared .proto contract
-- [ ] Implement Java gRPC client
-- [ ] Implement bridge identity and health reporting
+- [x] Add Gradle module configuration for shared protocol generation
+- [x] Add Java loopback gRPC client source
+- [ ] Verify Java bridge compilation and tests in CI
+- [ ] Implement bridge identity and health reporting in a loader lifecycle
 - [ ] Add graceful connection lifecycle and reconnect
 - [ ] Define safe session-token handoff to the user-installed bridge
 
@@ -39,4 +40,4 @@
 - [ ] CI builds and reproducible packaging
 - [ ] User-facing installation and troubleshooting docs
 
-A checked item means the corresponding source scaffold exists. It does not imply a successful build or passing tests until those are run in CI.
+A checked item means the corresponding source scaffold exists. Build items are checked only after CI confirms them; loader integration items require testing inside the exact supported game and loader versions.
