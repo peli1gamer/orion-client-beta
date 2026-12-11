@@ -1,0 +1,34 @@
+name: ORION Fabric CI
+
+on:
+  push:
+    paths:
+      - "bridge/fabric/**"
+      - "bridge/common/src/main/**"
+      - "contracts/proto/**"
+      - ".github/workflows/fabric-client.yml"
+  pull_request:
+    paths:
+      - "bridge/fabric/**"
+      - "bridge/common/src/main/**"
+      - "contracts/proto/**"
+      - ".github/workflows/fabric-client.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.1"
+      - name: Build remapped Fabric mod
+        run: gradle -p bridge/fabric clean build --warning-mode all
