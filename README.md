@@ -4,7 +4,7 @@ ORION is a local control application for Minecraft Java Edition, built around a 
 
 ## Project status
 
-This repository is an architecture and starter-code foundation. It is not yet a complete or tested client. Loader adapters, dependency versions, packaging, and end-to-end integration still need implementation and verification.
+The .NET Core and shared Java gRPC bridge have automated tests. The Fabric 1.21.11 adapter compiles and packages as a mod JAR, and has been launched in Minecraft with a successful authenticated Core handshake and live heartbeat. Graceful in-game shutdown and broader gameplay compatibility checks remain outstanding. Forge and NeoForge adapters are not implemented yet.
 
 ## Design direction
 
@@ -20,13 +20,14 @@ ORION will use documented mod-loader and game APIs. It will not use process inje
 
 - `contracts/proto/orion/v1/` — versioned C# ↔ Java protocol contract
 - `src/Orion.Core/` — .NET control-core starter
-- `bridge/common/` — shared Java bridge contracts
-- `bridge/fabric/`, `bridge/forge/`, `bridge/neoforge/` — loader adapter modules
+- `bridge/common/` — shared Java bridge contracts and gRPC client
+- `bridge/fabric/` — Fabric 1.21.11 client lifecycle adapter
+- `bridge/forge/` and `bridge/neoforge/` — planned loader adapters
 - `docs/` — architecture and implementation roadmap
 
 ## Build status
 
-The initial commit establishes the project contract and structure. Build instructions will be added once the loader and gRPC dependency versions are pinned and CI builds are in place.
+Build the Java bridge and Fabric adapter from bridge/ with ./gradlew clean build. The pinned development matrix is Minecraft 1.21.11, Java 21, Fabric Loader 0.18.4, Fabric API 0.141.7+1.21.11, Loom 1.14.10 and Gradle 9.2.1. The mod JAR includes the shared bridge and its runtime libraries.
 
 ## Safety and compatibility
 

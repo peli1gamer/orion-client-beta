@@ -1,14 +1,14 @@
-name: Java bridge
+name: Java bridge and Fabric adapter
 
 on:
   push:
     paths:
-      - 'bridge/common/**'
+      - 'bridge/**'
       - 'contracts/proto/**'
       - '.github/workflows/java-bridge.yml'
   pull_request:
     paths:
-      - 'bridge/common/**'
+      - 'bridge/**'
       - 'contracts/proto/**'
       - '.github/workflows/java-bridge.yml'
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
-      - name: Compile and test Java bridge
-        working-directory: bridge/common
-        run: gradle clean test
+          gradle-version: '9.2.1'
+      - name: Build, test and package common bridge plus Fabric adapter
+        working-directory: bridge
+        run: ./gradlew clean build --warning-mode all

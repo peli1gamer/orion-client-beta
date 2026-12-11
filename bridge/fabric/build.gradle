@@ -1,0 +1,101 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    id 'maven-publish'
+}
+base {
+    archivesName = 'orion-fabric'
+}
+configurations {
+    bridgeLibraries {
+        canBeResolved = true
+        canBeConsumed = false
+        // Minecraft already supplies compatible runtime copies of Guava and Gson.
+        // The remaining excluded groups are compile-time annotation libraries.
+        exclude group: 'com.google.guava'
+        exclude group: 'com.google.code.gson'
+        exclude group: 'com.google.errorprone'
+        exclude group: 'com.google.code.findbugs'
+        exclude group: 'com.google.android'
+        exclude group: 'org.codehaus.mojo'
+        exclude group: 'org.checkerframework'
+        exclude group: 'org.jspecify'
+        exclude group: 'com.google.j2objc'
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation project(':common')
+    include project(':common')
+    bridgeLibraries project(':common')
+}
+
+// Loom's include configuration is intentionally non-transitive. Resolve the
+// shared bridge runtime graph and add each external artifact explicitly.
+afterEvaluate {
+    configurations.bridgeLibraries.resolvedConfiguration.resolvedArtifacts.each { artifact ->
+        def module = artifact.moduleVersion.id
+        def compileOnlyAnnotations = [
+            'com.google.android:annotations',
+            'org.codehaus.mojo:animal-sniffer-annotations',
+            'com.google.guava:listenablefuture'
+        ]
+        if (module.group != 'dev.orion' &&
+                !compileOnlyAnnotations.contains("${module.group}:${module.name}")) {
+            dependencies.add('include', "${module.group}:${module.name}:${module.version}")
+        }
+    }
+}
+def generatedModVersion = project.version
+
+processResources {
+    inputs.property 'version', generatedModVersion
+    inputs.property 'minecraft_version', minecraft_version
+    inputs.property 'loader_version', loader_version
+    inputs.property 'fabric_api_version', fabric_api_version
+    filesMatching('fabric.mod.json') {
+        expand(
+            version: generatedModVersion,
+            minecraft_version: minecraft_version,
+            loader_version: loader_version,
+            fabric_api_version: fabric_api_version
+        )
+    }
+}
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+}
+loom {
+    runs {
+        client {
+            client()
+            name = 'ORION Fabric Client'
+            runDir = 'run'
+        }
+    }
+}
+
+tasks.register('verifyFabricMetadata') {
+    dependsOn tasks.named('processResources')
+    doLast {
+        def metadataFile = layout.buildDirectory.file('resources/main/fabric.mod.json').get().asFile
+        def metadata = new groovy.json.JsonSlurper().parse(metadataFile)
+        assert metadata.id == 'orion'
+        assert metadata.environment == 'client'
+        assert metadata.entrypoints.client.contains('dev.orion.fabric.OrionFabricClient')
+        assert metadata.depends.minecraft == minecraft_version
+        assert metadata.depends.fabricloader == ">=${loader_version}"
+        assert metadata.depends.'fabric-api' == ">=${fabric_api_version}"
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyFabricMetadata')
+}
