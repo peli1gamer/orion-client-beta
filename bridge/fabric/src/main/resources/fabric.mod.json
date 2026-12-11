@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "orion",
+  "version": "${version}",
+  "name": "ORION",
+  "description": "Local ORION control bridge for Minecraft Java Edition.",
+  "authors": ["ORION"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.orion.fabric.OrionFabricClient"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": ">=${fabric_api_version}"
+  }
+}

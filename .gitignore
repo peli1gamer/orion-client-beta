@@ -24,3 +24,6 @@ out/
 # OS
 .DS_Store
 Thumbs.db
+
+# Fabric development client data
+/bridge/fabric/run/

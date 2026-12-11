@@ -4,8 +4,8 @@
 
 - .NET 8 SDK
 - JDK 21
-- Gradle 8.10.2
-- Network access for the first NuGet and Maven dependency restore
+- Gradle 9.2.1 for the Fabric 1.21.11 build
+- Network access for the first NuGet, Maven, Fabric and Mojang dependency restore
 
 ## Build and test the .NET Core
 
@@ -19,14 +19,27 @@ dotnet test tests/Orion.Core.Tests/Orion.Core.Tests.csproj --configuration Relea
 
 The build generates C# gRPC types from contracts/proto/orion/v1/bridge.proto.
 
-## Build and test the Java bridge
+## Build and test the Java bridge and Fabric adapter
+
+From the repository root:
 
 ```bash
-cd bridge/common
-gradle clean test --warning-mode all
+cd bridge
+./gradlew clean build --warning-mode all
 ```
 
-The Gradle build generates Java protobuf messages and gRPC stubs from the same shared contract.
+This builds the shared Java protocol client, runs its JUnit tests, compiles the Fabric 1.21.11 adapter, verifies its mod metadata and packages the runtime libraries as nested JARs.
+
+Pinned Fabric development matrix:
+
+- Minecraft 1.21.11
+- Java 21
+- Fabric Loader 0.18.4
+- Fabric API 0.141.7+1.21.11
+- Fabric Loom 1.14.10
+- Gradle 9.2.1
+
+The resulting remapped mod JAR is in bridge/fabric/build/libs/.
 
 ## Optional Java-to-.NET interoperability test
 
@@ -37,7 +50,7 @@ export ORION_SESSION_TOKEN="$(openssl rand -hex 32)"
 dotnet run --project src/Orion.Core/Orion.Core.csproj
 ```
 
-In another terminal, run:
+In another terminal:
 
 ```bash
 cd bridge/common
@@ -59,9 +72,16 @@ dotnet run --project src/Orion.Core/Orion.Core.csproj
 
 The development gRPC endpoint binds to loopback at 127.0.0.1:50051. The current plaintext HTTP/2 transport is development-only; production requires TLS or an appropriately protected local IPC transport.
 
+## Launch Minecraft with the Fabric bridge
+
+Set ORION_SESSION_TOKEN in the environment inherited by the Minecraft launcher. The value must match the development Core token and contain at least 32 characters. ORION_CORE_PORT is optional and defaults to 50051.
+
+The environment-variable handoff is a development convenience, not the final production credential-delivery design. Do not put credentials in source files, command-line arguments, logs or committed configuration.
+
 ## Current limitations
 
-- The Java client has not yet been wired into a loader lifecycle.
-- The caller must provide the session credential; secure launcher-to-bridge handoff is future work.
-- Fabric, Forge, and NeoForge adapters are not implemented.
-- Minecraft 1.21.11 compatibility has not been verified in a launched game instance.
+- The Fabric adapter has been launched in Minecraft 1.21.11 and completed an authenticated handshake plus live heartbeat against ORION Core; normal in-game shutdown still needs verification.
+- Forge and NeoForge adapters are not implemented.
+- The Java client has no persistent reconnect/backoff policy beyond its 15-second lifecycle retry cycle.
+- Secure launcher-to-bridge token handoff is future work.
+- Production TLS or protected local IPC transport is future work.

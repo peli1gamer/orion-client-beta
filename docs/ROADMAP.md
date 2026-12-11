@@ -22,11 +22,17 @@
 - [x] Verify Java-to-.NET handshake, heartbeat, health, and disconnect in ParallelPreview
 - [ ] Define secure per-run token handoff from launcher to bridge
 - [ ] Add production TLS or protected local IPC transport
-- [ ] Add reconnect policy and lifecycle owner that schedules regular heartbeats
+- [x] Add Fabric-owned connection lifecycle, 15-second heartbeat and retry cycle
 
 ## Phase 3 — Minecraft loader integration
-- [ ] Verify exact Fabric, Forge, and NeoForge versions for Minecraft 1.21.11
-- [ ] Implement Fabric adapter using supported APIs
+- [x] Pin Fabric 1.21.11, Loader 0.18.4, Fabric API 0.141.7+1.21.11, Loom 1.14.10 and Gradle 9.2.1
+- [x] Implement first Fabric 1.21.11 client adapter using supported lifecycle APIs
+- [x] Add background handshake, 15-second heartbeat and graceful shutdown
+- [x] Build and package the Fabric mod with nested bridge runtime dependencies
+- [x] Add Fabric metadata verification to the Gradle check task
+- [x] Add Java/Fabric CI using the pinned Gradle wrapper
+- [x] Launch Minecraft 1.21.11 with the Fabric adapter and verify authenticated Core handshake plus live heartbeat
+- [ ] Verify graceful disconnect from a normal in-game client shutdown
 - [ ] Implement Forge adapter using supported APIs
 - [ ] Implement NeoForge adapter using supported APIs
 - [ ] Verify compatibility in real Minecraft instances for each loader
