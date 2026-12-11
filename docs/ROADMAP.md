@@ -24,12 +24,15 @@
 - [ ] Add production TLS or protected local IPC transport
 - [ ] Add reconnect policy and lifecycle owner that schedules regular heartbeats
 
-## Phase 3 — Minecraft loader integration
-- [ ] Verify exact Fabric, Forge, and NeoForge versions for Minecraft 1.21.11
-- [ ] Implement Fabric adapter using supported APIs
-- [ ] Implement Forge adapter using supported APIs
-- [ ] Implement NeoForge adapter using supported APIs
-- [ ] Verify compatibility in real Minecraft instances for each loader
+## Phase 3 — Fabric integration (Minecraft 1.21.11)
+- [x] Verify Fabric 1.21.11 toolchain versions against Fabric metadata
+- [x] Implement the Fabric client lifecycle adapter using supported Fabric API events
+- [x] Build a remapped Fabric mod JAR with nested gRPC runtime dependencies
+- [x] Launch Minecraft 1.21.11 and verify Fabric adapter initialization
+- [ ] Verify authenticated connection and heartbeat in a real Fabric game session
+- [ ] Implement reconnect and secure launcher-to-mod token handoff
+
+Forge and NeoForge are out of scope for this project.
 
 ## Phase 4 — Product features
 - [ ] Module lifecycle and capability registry
@@ -45,4 +48,4 @@
 - [ ] CI builds and reproducible packaging
 - [ ] User-facing installation and troubleshooting docs
 
-A checked item means source exists and its listed automated check passed in the isolated ParallelPreview environment. It does not imply the Minecraft loader adapters are implemented or that a real game has been tested.
+A checked item means source exists and its listed automated check passed in the isolated ParallelPreview environment. The Fabric adapter builds and initializes in a development Minecraft client, but authenticated Core communication in a real game session remains outstanding.
