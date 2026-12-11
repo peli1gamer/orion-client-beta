@@ -20,7 +20,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    include(implementation('io.grpc:grpc-stub:1.67.1'))
+    // Loom nests only explicitly included libraries; keep the gRPC runtime closure in the mod JAR.\n    include(implementation('io.grpc:grpc-stub:1.67.1'))
     include(implementation('io.grpc:grpc-api:1.67.1'))
     include(implementation('io.grpc:grpc-core:1.67.1'))
     include(implementation('io.grpc:grpc-context:1.67.1'))
